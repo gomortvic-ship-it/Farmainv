@@ -1,34 +1,36 @@
-const V = 'farmainv-v1';
-const SHELL = ['data.json', './', 'index.html', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+// Primero busca la versión nueva en internet; si no hay conexión, usa la guardada.
+const CACHE = 'farmainv-v100';
+const EXTERNOS = ['cdnjs.cloudflare.com', 'unpkg.com', 'www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
-});
+const SHELL = ['./', 'index.html', 'data.json', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
-self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys()
-      .then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
-});
+// Guarda cada archivo por separado: si uno falta, los demás sí se guardan.
+self.addEventListener('install', e => e.waitUntil(
+  caches.open(CACHE)
+    .then(c => Promise.allSettled(SHELL.map(f => c.add(new Request(f, { cache: 'reload' })))))
+    .then(() => self.skipWaiting())
+));
+
+self.addEventListener('activate', e => e.waitUntil(
+  caches.keys()
+    .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim())
+));
 
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  const u = new URL(e.request.url);
-  const ok = u.origin === location.origin ||
-    /(gstatic\.com|cdnjs\.cloudflare\.com|unpkg\.com|fonts\.googleapis\.com)$/.test(u.hostname);
-  if (!ok) return;
+  const req = e.request;
+  const url = new URL(req.url);
+  const propio = url.origin === self.location.origin;
+  if (req.method !== 'GET' || !(propio || EXTERNOS.includes(url.hostname))) return;
   e.respondWith(
-    caches.match(e.request).then(hit => {
-      const net = fetch(e.request).then(r => {
-        if (r && (r.ok || r.type === 'opaque')) {
-          const cp = r.clone();
-          caches.open(V).then(c => c.put(e.request, cp));
+    fetch(req, propio ? { cache: 'no-store' } : undefined)
+      .then(res => {
+        if (res.ok || res.type === 'opaque') {
+          const copia = res.clone();
+          e.waitUntil(caches.open(CACHE).then(c => c.put(req, copia)));
         }
-        return r;
-      }).catch(() => hit);
-      return hit || net;
-    })
+        return res;
+      })
+      .catch(() => caches.match(req).then(r => r || Response.error()))
   );
 });
