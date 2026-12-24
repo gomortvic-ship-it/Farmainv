@@ -132,7 +132,11 @@ a{color:inherit;text-decoration:none}
     <button class="ibtn" id="scanInv" aria-label="Escanear">▦</button>
   </div>
   <div class="bar"><div id="barfill"></div></div>
-  <div class="srch"><input id="q" type="search" placeholder="Buscar código, nombre o sal…" autocomplete="off"></div>
+  <div class="pad" style="padding-bottom:8px">
+    <button class="b gh" id="newInv">↻ Empezar nuevo inventario</button>
+    <p class="note">Borra las cantidades del conteo anterior para comenzar desde cero. No elimina productos, caducidades ni cierres guardados.</p>
+  </div>
+  <div class="srch"><input id="q" type="search" placeholder="Buscar código o producto…" autocomplete="off"></div>
   <div class="chips" id="chips">
     <button class="chip on" data-f="all">Todos</button>
     <button class="chip" data-f="pend">Faltan</button>
@@ -181,10 +185,10 @@ a{color:inherit;text-decoration:none}
 <div id="s-data" class="screen">
   <div class="top"><a href="#home" class="back">←</a><div class="ttl"><b>Datos (Excel)</b><small id="d-n"></small></div></div>
   <div class="scroll pad">
-    <p class="note">La lista de productos viene del archivo <b>data.json</b>. Para actualizarla (precios, productos nuevos) pásame tu Excel y te genero un data.json nuevo; los conteos y caducidades guardados no se pierden.</p>
+    <p class="note">La lista de productos viene de <b>data.json</b> con los campos CODIGO, PRODUCTO, PRECIO y DESCUENTO. Puedes actualizar el catálogo sin perder los conteos ni las caducidades guardados.</p>
     <button class="b g" id="exInv">⬇ Exportar inventario a Excel</button>
     <button class="b bl" id="exExp">⬇ Exportar caducidades a Excel</button>
-    <button class="b gh" id="zero">Poner contados en cero</button>
+    <button class="b gh" id="zero">Borrar conteo actual (poner cantidades en cero)</button>
     <button class="b gh" id="chName">Cambiar mi nombre</button>
     <p class="note" id="d-sync"></p>
   </div>
@@ -366,19 +370,19 @@ function applyFilter(){
   S.list=[...S.products.values()].filter(p=>{
     if(S.filter==='pend'&&p.count!=null)return false;
     if(S.filter==='done'&&p.count==null)return false;
-    if(terms.length){if(!p._s)p._s=fold(p.code+' '+p.desc+' '+(p.salt||''));return terms.every(t=>p._s.includes(t));}
+    if(terms.length){if(!p._s)p._s=fold(p.code+' '+p.desc);return terms.every(t=>p._s.includes(t));}
     return true;
   }).sort((a,b)=>(a.ord==null?1e9:a.ord)-(b.ord==null?1e9:b.ord)||String(a.desc).localeCompare(b.desc));
 }
 function rowHTML(p){
   const has=p.count!=null;
-  const sig=[p.count,p.price,p.desc,p.salt].join('|');
+  const sig=[p.count,p.price,p.desc,p.disc].join('|');
   return `<div class="row${has?' done':''}${S.active===p.code?' act':''}" data-c="${esc(p.code)}" data-sig="${esc(sig)}">
   <div class="info"><div class="nm">${esc(p.desc||p.code)}</div>
-  <div class="sub">${esc(p.code)}${p.salt?' · '+esc(p.salt):''}</div>
+  <div class="sub">${esc(p.code)}</div>
   ${p.price!=null?`<div class="sys">Público $${esc(p.price)}${p.disc!=null?' · Desc. $'+esc(p.disc):''}</div>`:''}</div>
   <div class="qty">${has?esc(p.count):'<i>Exist.</i>'}</div>
-  <div class="mini"><button data-a="exp" aria-label="Caducidad">📅</button>${p.salt?'<button data-a="salt" aria-label="Misma sal">≈</button>':''}</div></div>`;
+  <div class="mini"><button data-a="exp" aria-label="Caducidad">📅</button></div></div>`;
 }
 function renderInv(full){
   if(full||S.products.size!==S.lastN){
@@ -388,7 +392,7 @@ function renderInv(full){
       `<div class="empty">${S.products.size?'No hay productos con ese filtro':'Cargando productos…'}</div>`;
   }else{
     $$('#list .row').forEach(el=>{const p=S.products.get(el.dataset.c);if(!p)return;
-      const sig=[p.count,p.price,p.desc,p.salt].join('|');if(el.dataset.sig!==sig)el.outerHTML=rowHTML(p);});
+      const sig=[p.count,p.price,p.desc,p.disc].join('|');if(el.dataset.sig!==sig)el.outerHTML=rowHTML(p);});
   }
   updateProg();
 }
@@ -469,7 +473,7 @@ function renderExp(){
 }
 function openExpiry(p){
   S.expP=p;
-  $('#expP').innerHTML=`<b>${esc(p.desc)}</b><small>${esc(p.code)}${p.salt?' · '+esc(p.salt):''}</small>`;
+  $('#expP').innerHTML=`<b>${esc(p.desc)}</b><small>${esc(p.code)}</small>`;
   const d=new Date(),y=d.getFullYear();
   $('#expM').innerHTML=MESES.map((m,i)=>`<option value="${i+1}"${i===d.getMonth()?' selected':''}>${m}</option>`).join('');
   let ys='';for(let i=y-1;i<=y+8;i++)ys+=`<option${i===y?' selected':''}>${i}</option>`;$('#expY').innerHTML=ys;
@@ -518,9 +522,9 @@ function xlsx(sheets,name){
   XLSX.writeFile(wb,`${name}_${dateStr()}.xlsx`);
 }
 function exportInv(){
-  const rows=[['Código','Sal','Descripción','Público','Descuento','Exist.']];
+  const rows=[['CODIGO','PRODUCTO','PRECIO','DESCUENTO','EXISTENCIA']];
   [...S.products.values()].sort((a,b)=>(a.ord==null?1e9:a.ord)-(b.ord==null?1e9:b.ord)).forEach(p=>
-    rows.push([p.code,p.salt||'',p.desc||'',p.price==null?'':p.price,p.disc==null?'':p.disc,p.count==null?'':p.count]));
+    rows.push([p.code,p.desc||'',p.price==null?'':p.price,p.disc==null?'':p.disc,p.count==null?'':p.count]));
   xlsx([['Inventario',rows]],'Inventario');
 }
 function exportExp(){
@@ -537,11 +541,28 @@ function exportCierre(id){
 }
 async function loadCatalog(){
   try{
-    const r=await fetch('data.json');
+    const r=await fetch('data.json',{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
     const j=await r.json();
-    j.products.forEach((c,i)=>{const old=S.products.get(c.code)||{};S.products.set(c.code,{...c,ord:i,...old,_s:null});});
+    // Acepta tanto {"products":[...]} como un arreglo directo.
+    const rows=Array.isArray(j)?j:j.products;
+    if(!Array.isArray(rows))throw new Error('Formato de data.json no válido: se esperaba products[]');
+    rows.forEach((raw,i)=>{
+      // Esquema nuevo: CODIGO, PRODUCTO, PRECIO, DESCUENTO.
+      // También admite el esquema anterior para no romper catálogos existentes.
+      const code=String(raw.CODIGO??raw.code??'').trim();
+      if(!code)return;
+      const desc=String(raw.PRODUCTO??raw.desc??code);
+      const price=raw.PRECIO??raw.price??null;
+      const disc=raw.DESCUENTO??raw.disc??null;
+      const old=S.products.get(code)||{};
+      S.products.set(code,{code,desc,price,disc,ord:i,...old,_s:null});
+    });
+    S.idx=null;S.idxN=-1;
     render(true);
-  }catch(e){console.warn(e);toast('No se pudo cargar data.json');}
+    $('#d-n').textContent=rows.length+' productos en catálogo';
+    $('#d-sync').textContent='Catálogo cargado desde data.json (CODIGO, PRODUCTO, PRECIO y DESCUENTO).';
+  }catch(e){console.warn(e);toast('No se pudo cargar data.json: '+e.message);}
 }
 
 /* ---------- EVENTOS ---------- */
@@ -552,8 +573,7 @@ $('#q').addEventListener('focus',closeKp);
 $('#list').addEventListener('click',e=>{
   const row=e.target.closest('.row');if(!row)return;const code=row.dataset.c,a=e.target.closest('button');
   if(a){e.stopPropagation();
-    if(a.dataset.a==='salt'){const p=S.products.get(code);S.q=p.salt;$('#q').value=p.salt;closeKp();renderInv(true);toast('Mostrando productos con la misma sal');}
-    else if(a.dataset.a==='exp'){const p=S.products.get(code);if(p)openExpiry(p);}
+    if(a.dataset.a==='exp'){const p=S.products.get(code);if(p)openExpiry(p);}
     return;}
   select(code);
 });
@@ -567,7 +587,7 @@ $$('.tab').forEach(t=>t.onclick=()=>{S.tab=t.dataset.t;renderExp();});
 $('#expQ').addEventListener('input',e=>{
   const terms=fold(e.target.value.trim()).split(/\s+/).filter(Boolean);
   if(!terms.length){$('#expRes').innerHTML='';return;}
-  const r=[];for(const p of S.products.values()){if(!p._s)p._s=fold(p.code+' '+p.desc+' '+(p.salt||''));
+  const r=[];for(const p of S.products.values()){if(!p._s)p._s=fold(p.code+' '+p.desc);
     if(terms.every(t=>p._s.includes(t))){r.push(p);if(r.length>=12)break;}}
   $('#expRes').innerHTML=r.map(p=>`<div class="row" data-c="${esc(p.code)}"><div class="info"><div class="nm">${esc(p.desc)}</div><div class="sub">${esc(p.code)}</div></div></div>`).join('');
 });
@@ -581,7 +601,25 @@ $('#expCancel').onclick=()=>$('#exp').classList.remove('on');
 $('#finish').onclick=finalizar;
 $('#histList').addEventListener('click',e=>{const b=e.target.closest('button');if(b)exportCierre(b.dataset.id);});
 $('#exInv').onclick=exportInv;$('#exExp').onclick=exportExp;
-$('#zero').onclick=()=>{if(confirm('¿Poner TODOS los contados en cero?')){api.clearCounts();toast('Contados en cero');render(true);}};
+async function startNewInventory(){
+  const counted=[...S.products.values()].filter(p=>p.count!=null).length;
+  if(!counted){toast('No hay cantidades anteriores que borrar');return;}
+  const ok=confirm(
+    `¿Empezar un inventario nuevo?\\n\\nSe borrarán las cantidades de ${counted} productos del conteo actual.\\n\\nSe conservarán el catálogo, las caducidades y los cierres del historial.`
+  );
+  if(!ok)return;
+  try{
+    await api.clearCounts();
+    S.lastN=-1;
+    render(true);
+    toast('Listo: puedes comenzar un inventario nuevo');
+  }catch(e){
+    console.error(e);
+    toast('No se pudo borrar el conteo. Revisa la conexión e inténtalo de nuevo.');
+  }
+}
+$('#newInv').onclick=startNewInventory;
+$('#zero').onclick=startNewInventory;
 $('#chName').onclick=()=>{const n=prompt('¿Cómo te llamas?',localStorage.fc_name||'');if(n&&n.trim()){localStorage.fc_name=n.trim();$('#nm').textContent=n.trim();}};
 window.addEventListener('hashchange',route);
 window.addEventListener('online',updateSync);window.addEventListener('offline',updateSync);
