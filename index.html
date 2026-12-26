@@ -90,6 +90,42 @@ a{color:inherit;text-decoration:none}
 .hist{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:12px;margin-bottom:10px}
 .hist div{flex:1;font-size:13px}.hist small{color:var(--mut);display:block}
 .hist button{border:0;border-radius:10px;padding:8px 12px;background:var(--b);color:var(--ink);font-weight:600}
+/* COMPARACION */
+.compare-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.compare-card{border-radius:16px;padding:14px;background:#29232a;border:1px solid #51363c;min-width:0}
+.compare-card.sur{background:#242d26;border-color:#38533d}
+.compare-card .ct{font-size:13px;font-weight:700;margin-bottom:8px}
+.compare-card .units{font-size:28px;line-height:1.15;font-weight:700}
+.compare-card .money{font-size:19px;font-weight:700;margin-top:6px}
+.compare-card small{display:block;color:var(--mut);font-size:11px}
+.compare-tools{display:flex;gap:8px;flex-wrap:wrap}
+.compare-tools .b{flex:1;min-width:145px}
+.diff-item{padding:11px 12px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:6px}
+.diff-item .desc{font-size:13px;font-weight:600}
+.diff-item .meta{font-size:11px;color:var(--mut);grid-column:1}
+.diff-item .amount{font-weight:700;font-size:13px;grid-column:2;grid-row:1/3;align-self:center;text-align:right}
+.diff-item .amount.red{color:var(--r)}.diff-item .amount.green{color:var(--g)}
+#compareReport{display:none}
+@media print{
+  @page{size:A4 portrait;margin:10mm}
+  body{background:#fff!important;color:#111!important;font-family:Arial,sans-serif!important}
+  body>*{display:none!important}
+  #compareReport{display:block!important;color:#111!important;font-size:9px}
+  #compareReport .print-head{text-align:center;margin-bottom:8px}
+  #compareReport h1{font-size:15px;margin:0 0 3px}
+  #compareReport h2{font-size:12px;margin:0 0 8px}
+  #compareReport .print-meta{display:flex;justify-content:space-between;margin:10px 0;font-size:10px}
+  #compareReport .print-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  #compareReport h3{text-align:center;font-size:12px;margin:5px 0;border-bottom:1px solid #111;padding-bottom:4px}
+  #compareReport table{width:100%;border-collapse:collapse;table-layout:fixed}
+  #compareReport th,#compareReport td{border:1px solid #333;padding:3px 2px;vertical-align:top;overflow-wrap:anywhere}
+  #compareReport th{background:#e9e9e9!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #compareReport .cqty{width:11%}#compareReport .ccode{width:24%}#compareReport .cimp{width:20%}
+  #compareReport .print-total{font-weight:bold;margin-top:7px;border-top:1px solid #111;padding-top:5px}
+  #compareReport .print-notes{margin-top:14px;border-bottom:1px solid #111;min-height:25px}
+  #compareReport .print-summary{margin-top:12px;display:flex;justify-content:space-between;font-weight:bold}
+}
+
 /* MODAL */
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:40;align-items:flex-end}
 .modal.on{display:flex}
@@ -122,6 +158,7 @@ a{color:inherit;text-decoration:none}
   <a class="card c2" href="#exp"><span class="ic">📅</span><div>Caducidades<small id="st-exp"></small></div></a>
   <a class="card c3" href="#hist"><span class="ic">🗂️</span><div>Cierres y diferencias<small id="st-hist"></small></div></a>
   <a class="card c4" href="#data"><span class="ic">📊</span><div>Datos (Excel)<small>Importar y exportar</small></div></a>
+  <a class="card c3" href="#compare"><span class="ic">⚖️</span><div>Comparar inventario<small>Faltantes y sobrantes</small></div></a>
 </div>
 
 <!-- INVENTARIO -->
@@ -181,6 +218,25 @@ a{color:inherit;text-decoration:none}
   </div>
 </div>
 
+<!-- COMPARAR INVENTARIO -->
+<div id="s-compare" class="screen">
+  <div class="top"><a href="#home" class="back">←</a><div class="ttl"><b>Comparar inventario</b><small id="cmpSub">Sistema contra conteo físico</small></div></div>
+  <div class="scroll pad">
+    <p class="note">Importa el Excel del sistema (Código, Descripción, Público y Exist.). Se comparará contra las cantidades físicas capturadas en Inventario.</p>
+    <button class="b bl" id="sysImport">⬆ Importar Excel del sistema</button>
+    <input id="sysFile" type="file" accept=".xlsx,.xls,.csv" hidden>
+    <div id="sysInfo" class="note">Aún no has importado el inventario del sistema.</div>
+    <div class="compare-tools">
+      <button class="b g" id="runCompare">⚖️ Comparar inventarios</button>
+      <button class="b y" id="printCompare">Imprimir / Guardar PDF</button>
+    </div>
+    <div id="cmpSummary"></div>
+    <div id="cmpWarnings" class="note"></div>
+    <div id="cmpMissing"></div>
+    <div id="cmpSurplus"></div>
+  </div>
+</div>
+
 <!-- DATOS -->
 <div id="s-data" class="screen">
   <div class="top"><a href="#home" class="back">←</a><div class="ttl"><b>Datos (Excel)</b><small id="d-n"></small></div></div>
@@ -216,6 +272,7 @@ a{color:inherit;text-decoration:none}
   <button id="scanX">✕</button>
 </div>
 <div id="toast"></div>
+<div id="compareReport"></div>
 
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -235,7 +292,7 @@ function loadScript(src){return new Promise((ok,no)=>{const s=document.createEle
 
 /* ---------- ESTADO ---------- */
 const S={products:new Map(),expiries:new Map(),history:new Map(),idx:null,idxN:-1,
-  screen:'home',filter:'all',q:'',active:null,fresh:false,list:[],limit:120,tab:'bppc',lastN:-1,pend:{}};
+  screen:'home',systemRows:[],comparison:null,filter:'all',q:'',active:null,fresh:false,list:[],limit:120,tab:'bppc',lastN:-1,pend:{}};
 function findByCode(c){
   if(!S.idx||S.idxN!==S.products.size){S.idx=new Map();S.products.forEach(p=>S.idx.set(normCode(p.code),p));S.idxN=S.products.size;}
   return S.products.get(String(c).trim())||S.idx.get(normCode(c))||null;
@@ -336,7 +393,7 @@ function scan(){return new Promise(async res=>{
 let rq;function scheduleRender(){cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>render(false));}
 function route(){
   const h=(location.hash||'#home').slice(1);
-  const scr=['home','inv','exp','hist','data'].includes(h)?h:'home';
+  const scr=['home','inv','exp','hist','data','compare'].includes(h)?h:'home';
   S.screen=scr;
   $$('.screen').forEach(s=>s.classList.toggle('on',s.id==='s-'+scr));
   if(scr!=='inv')closeKp();
@@ -344,7 +401,7 @@ function route(){
 }
 function render(full){
   updateSync();
-  ({home:renderHome,inv:()=>renderInv(full),exp:renderExp,hist:renderHist,data:renderData})[S.screen]();
+  ({home:renderHome,inv:()=>renderInv(full),exp:renderExp,hist:renderHist,data:renderData,compare:renderCompare})[S.screen]();
 }
 function updateSync(){
   let t,c;
@@ -605,6 +662,94 @@ async function importInventoryFile(file){
   }
 }
 
+/* ---------- COMPARACION SISTEMA VS FISICO ---------- */
+function loadSystemRows(){
+  try{S.systemRows=JSON.parse(localStorage.getItem('fc_system_inventory')||'[]');}catch(e){S.systemRows=[];}
+}
+function saveSystemRows(){try{localStorage.setItem('fc_system_inventory',JSON.stringify(S.systemRows));}catch(e){toast('No hay espacio para guardar el Excel del sistema');}}
+function renderCompare(){
+  const n=S.systemRows.length;
+  $('#sysInfo').textContent=n?`Sistema cargado: ${n.toLocaleString('es-MX')} productos. Archivo guardado en este teléfono.`:'Aún no has importado el inventario del sistema.';
+  $('#cmpSub').textContent=n?`${n.toLocaleString('es-MX')} productos del sistema`:'Sistema contra conteo físico';
+  if(S.comparison)renderComparisonResult();
+}
+function parseSystemFile(file){
+  return new Promise(async(resolve,reject)=>{
+    try{
+      if(typeof XLSX==='undefined')throw new Error('No se pudo abrir Excel. Conéctate a internet e inténtalo otra vez.');
+      const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+      const sheet=wb.Sheets[wb.SheetNames[0]];
+      if(!sheet)throw new Error('El archivo no contiene hojas.');
+      const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:''});
+      const at=rows.findIndex(r=>{const h=r.map(headerKey);return h.includes('codigo')&&h.includes('exist')&&(h.includes('descripcion')||h.includes('producto'))&&(h.includes('publico')||h.includes('precio'));});
+      if(at<0)throw new Error('No encontré los encabezados Código, Descripción, Público y Exist.');
+      const h=rows[at].map(headerKey),ci=h.indexOf('codigo'),di=h.findIndex(x=>['descripcion','producto'].includes(x)),pi=h.findIndex(x=>['publico','precio'].includes(x)),ei=h.findIndex(x=>['exist','existencia','stock'].includes(x));
+      const map=new Map();let invalid=0,duplicates=0;
+      for(const r of rows.slice(at+1)){
+        const code=String(r[ci]??'').trim();if(!code)continue;
+        const qty=Number(String(r[ei]??'').replace(/,/g,'').trim());
+        const price=Number(String(r[pi]??'').replace(/[$,]/g,'').trim());
+        if(!Number.isFinite(qty)||!Number.isFinite(price)||price<0){invalid++;continue;}
+        const key=normCode(code),prev=map.get(key);
+        if(prev){duplicates++;prev.stock+=Math.trunc(qty);if(!prev.price&&price)prev.price=price;}
+        else map.set(key,{code,desc:String(r[di]||code).trim(),price,stock:Math.trunc(qty)});
+      }
+      if(!map.size)throw new Error('No encontré productos con código, existencia y precio válidos.');
+      const negativeRows=[...map.values()].filter(x=>x.stock<0).length;
+      resolve({rows:[...map.values()],invalid,duplicates,negativeRows});
+    }catch(e){reject(e);}
+  });
+}
+async function importSystemFile(file){
+  try{
+    const result=await parseSystemFile(file);
+    if(!confirm(`Se leyeron ${result.rows.length} productos del sistema.\n${result.negativeRows} productos tienen existencia negativa; se conservarán y, al comparar, se reflejarán como sobrantes según la existencia física capturada.\n${result.invalid} filas inválidas omitidas.\n${result.duplicates} códigos repetidos agrupados.\n\n¿Reemplazar el archivo del sistema importado anteriormente?`))return;
+    S.systemRows=result.rows;saveSystemRows();S.comparison=null;
+    $('#cmpSummary').innerHTML='';$('#cmpWarnings').textContent='';$('#cmpMissing').innerHTML='';$('#cmpSurplus').innerHTML='';
+    renderCompare();toast('Inventario del sistema importado');
+  }catch(e){alert('No se pudo importar el Excel del sistema:\n'+(e.message||e));}
+}
+function compareInventories(){
+  if(!S.systemRows.length){toast('Primero importa el Excel del sistema');return;}
+  const physical=new Map();S.products.forEach(p=>physical.set(normCode(p.code),p));
+  const missing=[],surplus=[];let pending=0,notInCatalog=0,compared=0;
+  for(const sys of S.systemRows){
+    const p=physical.get(normCode(sys.code));
+    if(!p){notInCatalog++;continue;}
+    if(p.count==null){pending++;continue;}
+    compared++;
+    const diff=Number(p.count)-sys.stock;
+    const item={code:sys.code,desc:sys.desc||p.desc||sys.code,qty:Math.abs(diff),price:sys.price,amount:Math.abs(diff)*sys.price,system:sys.stock,physical:Number(p.count)};
+    if(diff<0)missing.push(item);else if(diff>0)surplus.push(item);
+  }
+  const sum=a=>({units:a.reduce((n,x)=>n+x.qty,0),amount:a.reduce((n,x)=>n+x.amount,0)});
+  S.comparison={ts:Date.now(),missing,surplus,missingTotal:sum(missing),surplusTotal:sum(surplus),pending,notInCatalog,compared,systemCount:S.systemRows.length};
+  renderComparisonResult();
+  toast('Comparación realizada');
+}
+const money=n=>Number(n||0).toLocaleString('es-MX',{style:'currency',currency:'MXN'});
+function diffList(title,arr,kind){
+  const cls=kind==='missing'?'red':'green';
+  return `<div class="mh">${title}<span class="bd ${kind==='missing'?'red':'green'}">${arr.length} productos</span></div>`+
+    (arr.length?arr.map(x=>`<div class="diff-item"><div class="desc">${esc(x.desc)}</div><div class="meta">Cant. ${x.qty} · Código ${esc(x.code)} · Sistema ${x.system} / Físico ${x.physical}</div><div class="amount ${cls}">${money(x.amount)}</div></div>`).join(''):'<div class="empty">Sin diferencias</div>');
+}
+function renderComparisonResult(){
+  const c=S.comparison;if(!c)return;
+  $('#cmpSummary').innerHTML=`<div class="compare-cards"><div class="compare-card"><div class="ct" style="color:var(--r)">FALTANTES</div><div class="units">${c.missingTotal.units.toLocaleString('es-MX')}</div><small>Unidades</small><div class="money">${money(c.missingTotal.amount)}</div><small>Importe total</small></div><div class="compare-card sur"><div class="ct" style="color:var(--g)">SOBRANTES</div><div class="units">${c.surplusTotal.units.toLocaleString('es-MX')}</div><small>Unidades</small><div class="money">${money(c.surplusTotal.amount)}</div><small>Importe total</small></div></div><div class="stat"><div><b>${c.compared}</b><span>Comparados</span></div><div><b>${c.pending}</b><span>Sin contar</span></div><div><b>${c.notInCatalog}</b><span>No están en catálogo</span></div></div>`;
+  $('#cmpWarnings').textContent=`Comparación: ${new Date(c.ts).toLocaleString('es-MX')}. Las existencias negativas del sistema se conservan: al compararlas con el conteo físico generan sobrante (por ejemplo, sistema -2 y físico 0 = 2 unidades sobrantes). Los productos sin conteo físico no se consideran como cero; se excluyen para evitar diferencias falsas. Los códigos del sistema que no existen en el catálogo de la app tampoco se incluyen en los totales.`;
+  $('#cmpMissing').innerHTML=diffList('Faltantes',c.missing,'missing');
+  $('#cmpSurplus').innerHTML=diffList('Sobrantes',c.surplus,'surplus');
+}
+function printComparison(){
+  const c=S.comparison;if(!c){toast('Primero realiza la comparación');return;}
+  const branch=prompt('Nombre de la sucursal para el reporte:',localStorage.fc_branch||'');
+  if(branch===null)return;localStorage.fc_branch=branch.trim();
+  const date=new Date(c.ts).toLocaleDateString('es-MX');
+  const table=(arr)=>arr.map(x=>`<tr><td>${x.qty}</td><td>${esc(x.code)}</td><td>${esc(x.desc)}</td><td>${money(x.amount)}</td></tr>`).join('')||'<tr><td colspan="4">Sin diferencias</td></tr>';
+  const report=`<div class="print-head"><h1>FARMACIA GENÉRICOS Y POPULARES</h1><h2>Formato de inventario de medicamentos e insumos</h2></div><div class="print-meta"><span><b>Sucursal:</b> ${esc(branch||'________________')}</span><span><b>Fecha:</b> ${date}</span></div><div class="print-cols"><section><h3>Faltante</h3><table><thead><tr><th class="cqty">Cant.</th><th class="ccode">Código</th><th>Descripción</th><th class="cimp">Import</th></tr></thead><tbody>${table(c.missing)}</tbody></table><div class="print-total">Total unidades: ${c.missingTotal.units} · Importe: ${money(c.missingTotal.amount)}</div></section><section><h3>Sobrante</h3><table><thead><tr><th class="cqty">Cant.</th><th class="ccode">Código</th><th>Descripción</th><th class="cimp">Import</th></tr></thead><tbody>${table(c.surplus)}</tbody></table><div class="print-total">Total unidades: ${c.surplusTotal.units} · Importe: ${money(c.surplusTotal.amount)}</div></section></div><div class="print-summary"><span>Total faltantes: ${money(c.missingTotal.amount)}</span><span>Total sobrantes: ${money(c.surplusTotal.amount)}</span></div><div class="print-notes"><b>Observaciones:</b></div><p style="font-size:8px">Productos comparados: ${c.compared} · Sin contar: ${c.pending} · Códigos fuera del catálogo: ${c.notInCatalog}</p>`;
+  $('#compareReport').innerHTML=report;window.print();
+}
+
 function exportExp(){
   const n=nowYM(),rows=[['Código','Descripción','Mes','Año','Tipo']];
   [...S.expiries.values()].sort((a,b)=>ymOf(a)-ymOf(b)).forEach(e=>{const p=S.products.get(e.code);
@@ -679,6 +824,9 @@ $('#expCancel').onclick=()=>$('#exp').classList.remove('on');
 $('#finish').onclick=finalizar;
 $('#histList').addEventListener('click',e=>{const b=e.target.closest('button');if(b)exportCierre(b.dataset.id);});
 $('#exInv').onclick=exportInv;$('#exExp').onclick=exportExp;
+$('#sysImport').onclick=()=>$('#sysFile').click();
+$('#sysFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(f)await importSystemFile(f);e.target.value='';});
+$('#runCompare').onclick=compareInventories;$('#printCompare').onclick=printComparison;
 $('#imInv').onclick=()=>$('#invFile').click();
 $('#invFile').addEventListener('change',async e=>{
   const file=e.target.files&&e.target.files[0];
@@ -710,6 +858,7 @@ window.addEventListener('online',updateSync);window.addEventListener('offline',u
 
 /* ---------- ARRANQUE ---------- */
 (async function boot(){
+  loadSystemRows();
   if(!localStorage.fc_name){const n=prompt('¿Cómo te llamas?');localStorage.fc_name=(n||'').trim()||'amigo';}
   $('#nm').textContent=localStorage.fc_name;
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
